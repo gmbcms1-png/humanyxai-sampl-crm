@@ -16,13 +16,29 @@ export async function probeDatabase(
   timeoutMs: number = DATABASE_PROBE_TIMEOUT_MS,
 ): Promise<DatabaseStatus> {
   try {
-    const { error } = await getClient()
+    console.log('DB_ENV_CHECK', {
+      urlPresent: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
+      keyPresent: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)
+    })
+
+    const { error, status } = await getClient()
       .from('accounts')
       .select('id', { head: true })
       .limit(1)
       .abortSignal(AbortSignal.timeout(timeoutMs))
+
+    if (error) {
+      console.error('DB_QUERY_ERROR', {
+        code: error.code,
+        status
+      })
+    }
+
     return error ? 'unreachable' : 'ok'
-  } catch {
+  } catch (error) {
+    console.error('DB_EXCEPTION', {
+      type: error instanceof Error ? error.name : 'Unknown'
+    })
     return 'unreachable'
   }
 }
