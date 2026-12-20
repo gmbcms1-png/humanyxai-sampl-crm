@@ -16,10 +16,16 @@ export async function probeDatabase(
   timeoutMs: number = DATABASE_PROBE_TIMEOUT_MS,
 ): Promise<DatabaseStatus> {
   try {
-    console.log('DB_ENV_CHECK', {
-      urlPresent: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
-      keyPresent: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)
-    })
+   const { env } = await import('cloudflare:workers')
+const cf = env as unknown as Record<string, string>
+
+console.log('DB_ENV_CHECK', {
+  urlPresent: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
+  keyPresent: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+  cloudflareKeyPresent: Boolean(cf.SUPABASE_SERVICE_ROLE_KEY),
+  encryptionPresent: Boolean(cf.ENCRYPTION_KEY),
+  metaSecretPresent: Boolean(cf.META_APP_SECRET)
+})
 
     const { error, status } = await getClient()
       .from('accounts')
