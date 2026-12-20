@@ -38,7 +38,7 @@ template: "%s — HumanyXai CRM",
     follow: false,
   },
   icons: {
-    icon: [{ url: "/icon" }],
+    icon: [{ url: "/Best%20seo%20agency.jpg" }],
   },
   formatDetection: {
     email: false,
