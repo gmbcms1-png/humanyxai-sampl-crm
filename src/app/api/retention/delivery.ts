@@ -4,9 +4,10 @@ import {dateIST} from './engine'
 
 type Guest={phone:string;opt:boolean;name:string;joined:string;last:string;welcomePreview?:boolean}
 type Reward={terms?:{gift?:string;percent?:number};phone:string;type:string;code:string;key:string;created:string;end:string;used?:string}
-type Club={rules?:{birthday:boolean;comeback:boolean};guests:Guest[];offers:Reward[]}
+type Club={brand?:{name:string};rules?:{birthday:boolean;comeback:boolean};guests:Guest[];offers:Reward[]}
 type Job={name:string;params:string[];key:string}
 export function jobs(s:Club,num:string,day:string):Job[]{
+ if(s.brand&&s.brand.name!=='The Himalayan Café')return []
  const g=s.guests.find(v=>v.phone===num&&v.opt===true)
  if(!g)return []
  const first=g.name.trim().replace(/\s+/g,' ')

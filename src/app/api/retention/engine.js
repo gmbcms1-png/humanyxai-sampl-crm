@@ -1,6 +1,15 @@
 export function dateIST(offset=0){return new Date(Date.now()+19800000+offset*86400000).toISOString().slice(0,10)}
 export function change(s,a,d){
  const {guests,offers}=s
+ if(a.action==='branding'){
+  const {name,address,phone,color,logo}=a.brand
+  if(![name,address,phone,color,logo].every(v=>typeof v==='string')||
+    !name.trim()||name.length>70||address.length>160||/[\x00-\x1f]/.test(name+address)||
+    (phone&&!/^[6-9]\d{9}$/.test(phone))||!/^#[a-f0-9]{6}$/i.test(color)||
+    logo.length>120000||(logo&&!/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(logo)))throw Error('Invalid branding')
+  s.brand={name:name.trim(),address:address.trim(),phone,color,logo}
+  return
+ }
  const rules=s.rules||{birthday:true,comeback:true,percent:15,days:30,gift:'dessert',birthdayLife:7,comebackLife:7}
  if(a.action==='settings'){
   const {birthday,comeback,percent,days,gift,birthdayLife,comebackLife}=a.rules
