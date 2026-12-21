@@ -30,7 +30,7 @@ export async function POST(req:Request){
  if(!r.data)return json({error:'Invalid QR link.'},404)
  ids=[r.data.account_id]
  }else{
- const {accountId}=await requireRole('agent')
+ const {accountId}=await requireRole(input.action==='settings'?'admin':'agent')
  ids=[accountId]
  const r=await table().upsert({account_id:accountId},{onConflict:'account_id',ignoreDuplicates:true})
  if(r.error)return json({error:'Check the pilot migration.'},503)

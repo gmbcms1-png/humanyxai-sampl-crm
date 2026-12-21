@@ -3,8 +3,8 @@ import {sendMessageToConversation} from '@/lib/whatsapp/send-message'
 import {dateIST} from './engine'
 
 type Guest={phone:string;opt:boolean;name:string;joined:string;last:string;welcomePreview?:boolean}
-type Reward={phone:string;type:string;code:string;key:string;created:string;end:string;used?:string}
-type Club={guests:Guest[];offers:Reward[]}
+type Reward={terms?:{gift?:string;percent?:number};phone:string;type:string;code:string;key:string;created:string;end:string;used?:string}
+type Club={rules?:{birthday:boolean;comeback:boolean};guests:Guest[];offers:Reward[]}
 type Job={name:string;params:string[];key:string}
 export function jobs(s:Club,num:string,day:string):Job[]{
  const g=s.guests.find(v=>v.phone===num&&v.opt===true)
@@ -13,6 +13,8 @@ export function jobs(s:Club,num:string,day:string):Job[]{
  const list:Job[]=[]
  if(g.welcomePreview&&g.joined===day)list.push({name:'restaurant_welcome',params:[first],key:'welcome'})
  for(const o of s.offers){
+ if(o.type==='Birthday'&&(s.rules?.birthday===false||(o.terms?.gift??'dessert')!=='dessert'))continue
+ if(o.type==='Comeback'&&(s.rules?.comeback===false||(o.terms?.percent??15)!==15))continue
  if(o.phone!==num||o.used||o.created!==day||o.end<day)continue
  if(o.type==='Comeback'&&o.key!=='c'+g.last)continue
  if(!['Birthday','Comeback'].includes(o.type))continue
