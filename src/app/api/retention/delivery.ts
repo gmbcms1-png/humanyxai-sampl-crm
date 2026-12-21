@@ -35,7 +35,7 @@ export async function dispatch(db:SupabaseClient,id:string,joinPhone?:string){
  const {data:conv}=await db.from('conversations').select('id').eq('account_id',id).eq('contact_id',c.id).single()
  if(!conv){console.warn('Retention: test chat missing');return}
  for(const j of tasks){
- const t=await db.from('message_templates').select('status').eq('account_id',id).eq('name',j.name).eq('language','en_US').eq('status','APPROVED').single()
+ const t=await db.from('message_templates').select('status').eq('account_id',id).eq('name',j.name).eq('language','en').eq('status','APPROVED').single()
  if(!t.data||t.error){console.warn('Retention: approval or sync required',j.name);continue}
  const key={account_id:id,phone:num,event_key:j.key}
  const insert=await db.from('retention_delivery').insert(key)
@@ -44,7 +44,7 @@ export async function dispatch(db:SupabaseClient,id:string,joinPhone?:string){
  try{
  if(!(await pending()).some(v=>v.key===j.key))state='suppressed'
  else{
- const sent=await sendMessageToConversation(db,id,{conversationId:conv.id,messageType:'template',templateName:j.name,templateLanguage:'en_US',templateParams:j.params})
+ const sent=await sendMessageToConversation(db,id,{conversationId:conv.id,messageType:'template',templateName:j.name,templateLanguage:'en',templateParams:j.params})
  wamid=sent.whatsappMessageId
  if(wamid)state='accepted'
  }
