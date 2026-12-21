@@ -26,6 +26,7 @@ export async function POST(req:Request){
  const {name,address,phone,color,logo}=result.data.brand??{name:'The Himalayan Café',address:'Rishikesh',phone:'',color:'#145344',logo:''}
  return json({brand:{name,address,phone,color,logo}})
  }
+ if(input.action==='branding')return json({error:'Branding is locked.'},403)
  const join=input.action==='join'
  let ids:string[]=[]
  if(cron){
@@ -38,7 +39,7 @@ export async function POST(req:Request){
  if(!r.data)return json({error:'Invalid QR link.'},404)
  ids=[r.data.account_id]
  }else{
- const {accountId}=await requireRole(['settings','branding'].includes(input.action)?'admin':'agent')
+ const {accountId}=await requireRole(input.action==='settings'?'admin':'agent')
  ids=[accountId]
  const r=await table().upsert({account_id:accountId},{onConflict:'account_id',ignoreDuplicates:true})
  if(r.error)return json({error:'Check the pilot migration.'},503)
