@@ -1,3 +1,4 @@
+import {dispatch} from './delivery'
 import { requireRole,toErrorResponse } from '@/lib/auth/account'
 import { supabaseAdmin } from '@/lib/automations/admin-client'
 import { change,dateIST } from './engine'
@@ -44,7 +45,18 @@ export async function POST(req:Request){
  if(payload.guests.length>100||payload.offers.length>500)return json({error:'Pilot limit reached.'},409)
  const w=await table().update({payload,revision:revision+1}).eq('account_id',id).eq('revision',revision).select('revision')
  if(w.error)return json({},503)
- if(w.data?.length){saved=true;if(!cron)return json(join?{ok:true}:{...payload,invite});break}
+ if(w.data?.length){
+ saved=true
+ if(cron||join||input.action==='scan'){
+ try{await dispatch(db,id,join?input.phone:undefined)}catch{console.error('Retention: check delivery configuration')}
+ }
+ if(!cron){
+ if(join)return json({ok:true})
+ const logs=await db.from('retention_delivery').select('phone,event_key,state').eq('account_id',id)
+ return json({...payload,invite,delivery:logs.data||[]})
+ }
+ break
+ }
  }
  if(!saved)return json({},409)
  }

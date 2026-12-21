@@ -11,7 +11,7 @@
 <label class="consent"><input id="agree" required type="checkbox">I agree to receive WhatsApp offers from The Himalayan Café. I can opt out through the café anytime.</label>
 <div id="error" role="alert"></div><button>Join &amp; get rewards</button><small>New registrations count as your first visit. Membership is optional.</small></form>
 <section hidden id="thanks" tabindex="-1"><i>✓</i><h2 id="greeting"></h2><p>Welcome to The Himalayan Café.</p><p>Your registration is complete. We count your first visit automatically when you join.</p><strong>Enjoy your meal!</strong></section></main>
-<footer id="notice">Pilot · Use fictional details only · No messages sent</footer>
+<footer id="notice">Pilot · Only the designated test number can receive WhatsApp messages</footer>
 <script>
 const demo=false, form=document.getElementById('club'),f=form.elements,invite=new URLSearchParams(location.search).get('join'),err=document.getElementById('error')
 for(let i=1;i<=31;i++)f.day.add(new Option(i,String(i).padStart(2,'0')))
