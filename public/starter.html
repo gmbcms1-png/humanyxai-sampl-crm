@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>The Himalayan Café · Guest Club</title>
+<style>
+*{box-sizing:border-box}body{background:#efece1;color:#193d34;font:15px/1.5 system-ui;margin:0;padding:20px 12px}main{background:#fffdf7;max-width:455px;margin:auto;border-radius:25px;overflow:hidden;box-shadow:0 18px 55px #183b3020}header{background:#103d36;color:#fff2d4;text-align:center;padding-top:24px}header span{letter-spacing:4px;font:600 11px system-ui;color:#f3bc78}h1,h2{font:32px Georgia;margin:7px 0}h2{font-size:28px}svg{display:block;width:100%;margin-top:-8px}form,section{padding:12px 26px 28px}p{margin:8px 0 16px}label,legend{display:block;font-weight:600;font-size:14px}input,select,button{background:white;border:1px solid #cbd4cb;width:100%;border-radius:12px;padding:12px;font:16px system-ui;color:inherit;margin:5px 0 14px}button{background:#135648;color:white;font-weight:bold;border:none;padding:15px;margin-top:14px;cursor:pointer}button:disabled{opacity:.6}fieldset{border:none;padding:0;margin:0;display:flex;gap:9px}small{display:block;font-size:12px;color:#5d6b61}#agree{width:auto;accent-color:#135648}.consent{font-weight:400;font-size:13px;display:flex;gap:9px;align-items:start}section{text-align:center;padding:34px 26px 50px;overflow-wrap:anywhere}i{display:inline-grid;place-items:center;background:#e1efdc;color:#16533f;font:34px Georgia;border-radius:50%;width:70px;height:70px;margin-bottom:14px}#error{color:#9b341d}footer{text-align:center;color:#586b60;padding:12px;font-size:12px}
+</style>
+<main><header><span>RISHIKESH　•　GUEST CLUB</span><h1>The Himalayan Café</h1>
+<svg viewBox="0 0 460 95" aria-hidden="true"><circle fill="#f8bb77" cx="340" cy="56" r="35"/><path fill="#699584" d="M0 86L93 16 189 75 245 27 344 87 399 41 460 73V96H0"/><path fill="#ffefce" d="M55 45L93 16 131 40 94 29 82 39 82 32M214 54L245 27 280 48 246 39 235 46 235 40"/><path fill="#256555" d="M0 58L119 82 170 57 220 78 309 60 367 82 460 42V95H0"/><path fill="#fffdf7" d="M0 77Q200 105 460 65V96H0"/></svg></header>
+<form id="club"><h2>Join our rewards club</h2><p>Enjoy a birthday dessert and 15% off a return visit after 30 days away.</p>
+<label>First name<input name="first" autocomplete="given-name" required maxlength="50" placeholder="Your first name"></label>
+<label>WhatsApp number (+91)<input type="tel" name="phone" pattern="[6-9][0-9]{9}" required placeholder="10 digits"></label>
+<fieldset><legend>Birthday (optional)</legend><select aria-label="Day" name="day"><option value="">Day</option></select><select name="month" aria-label="Month"><option value="">Month</option></select></fieldset>
+<label class="consent"><input id="agree" required type="checkbox">I agree to receive WhatsApp offers from The Himalayan Café. I can opt out through the café anytime.</label>
+<div id="error" role="alert"></div><button>Join &amp; get rewards</button><small>New registrations count as your first visit. Membership is optional.</small></form>
+<section hidden id="thanks" tabindex="-1"><i>✓</i><h2 id="greeting"></h2><p>Welcome to The Himalayan Café.</p><p>Your registration is complete. We count your first visit automatically when you join.</p><strong>Enjoy your meal!</strong></section></main>
+<footer id="notice">Pilot · Use fictional details only · No messages sent</footer>
+<script>
+const demo=false, form=document.getElementById('club'),f=form.elements,invite=new URLSearchParams(location.search).get('join'),err=document.getElementById('error')
+for(let i=1;i<=31;i++)f.day.add(new Option(i,String(i).padStart(2,'0')))
+'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').forEach((m,i)=>f.month.add(new Option(m,String(i+1).padStart(2,'0'))))
+if(demo)document.getElementById('notice').textContent='Preview only · Details are not saved or sent'
+if(!demo&&!invite){form.hidden=true;document.getElementById('notice').textContent='Please scan the café QR code to join.'}
+form.onsubmit=async event=>{
+ event.preventDefault()
+ const button=form.querySelector('button')
+ if(button.disabled)return
+ const name=f.first.value.trim(),phone=f.phone.value,birth=f.day.value||f.month.value?f.month.value+'-'+f.day.value:''
+ if(!name){err.textContent='Please enter your first name.';return}
+ if(birth&&(!f.month.value||!f.day.value||new Date(Date.UTC(2000,+f.month.value-1,+f.day.value)).toISOString().slice(5,10)!==birth)){err.textContent='Choose a valid birthday or leave both fields blank.';return}
+ err.textContent='';button.disabled=true
+ try{
+ if(!demo){
+ const r=await fetch('/api/retention',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'join',name,phone,birth,opt:f.agree.checked,invite})})
+ if(!r.ok||(await r.json()).ok!==true)throw Error()
+ }
+ document.getElementById('greeting').textContent='Thank you, '+name+'!'
+ form.reset();form.remove();const panel=document.getElementById('thanks');panel.hidden=false;panel.focus()
+ }catch{err.textContent='We couldn’t confirm registration. Please try again or ask the café team.';button.disabled=false}
+}
+</script></html>
