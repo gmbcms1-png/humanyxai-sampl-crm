@@ -1,5 +1,6 @@
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {sendMessageToConversation} from '@/lib/whatsapp/send-message'
+import {resolveConversationByPhone} from '@/lib/whatsapp/resolve-conversation'
 import {dateIST} from './engine'
 
 type Guest={phone:string;opt:boolean;name:string;joined:string;last:string;welcomePreview?:boolean}
@@ -15,11 +16,18 @@ export function jobs(s:Club,num:string,day:string):Job[]{
  if(g.welcomePreview&&g.joined===day)list.push({name:'restaurant_welcome',params:[first],key:'welcome'})
  for(const o of s.offers){
  if(o.type==='Birthday'&&(s.rules?.birthday===false||(o.terms?.gift??'dessert')!=='dessert'))continue
- if(o.type==='Comeback'&&(s.rules?.comeback===false||(o.terms?.percent??15)!==15))continue
+ const percent=o.terms?.percent??15
+ if(o.type==='Comeback'&&(s.rules?.comeback===false||!Number.isInteger(percent)||percent<1||percent>100))continue
  if(o.phone!==num||o.used||o.created!==day||o.end<day)continue
  if(o.type==='Comeback'&&o.key!=='c'+g.last)continue
  if(!['Birthday','Comeback'].includes(o.type))continue
- list.push({name:o.type==='Birthday'?'restaurant_birthday':'restaurant_comeback',key:o.key,params:[first,o.code,new Date(o.end+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})]})
+ const expiry=new Date(o.end+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
+ const variable=o.type==='Comeback'&&percent!==15
+ list.push({
+   name:o.type==='Birthday'?'restaurant_birthday':variable?'restaurant_comeback_dynamic':'restaurant_comeback',
+   key:o.key,
+   params:variable?[first,String(percent),o.code,expiry]:[first,o.code,expiry]
+ })
  }
  return list
 }
@@ -33,10 +41,11 @@ export async function dispatch(db:SupabaseClient,id:string,joinPhone?:string){
  }
  const tasks=(await pending()).filter(j=>joinPhone===undefined||j.key==='welcome')
  if(!tasks.length)return
- const {data:c}=await db.from('contacts').select('id').eq('account_id',id).eq('phone_normalized','91'+num).single()
- if(!c){console.warn('Retention: test contact missing');return}
- const {data:conv}=await db.from('conversations').select('id').eq('account_id',id).eq('contact_id',c.id).single()
- if(!conv){console.warn('Retention: test chat missing');return}
+ // Reuse the CRM's account-scoped resolver, including its unique-key race recovery.
+ const conv=await resolveConversationByPhone(db,id,'+91'+num,tasks[0].params[0])
+ const target=await db.from('contacts').select('id').eq('account_id',id)
+   .eq('id',conv.contactId).eq('phone_normalized','91'+num).single()
+ if(target.error||!target.data)throw Error('Retention contact mismatch')
  for(const j of tasks){
  const t=await db.from('message_templates').select('status').eq('account_id',id).eq('name',j.name).eq('language','en').eq('status','APPROVED').single()
  if(!t.data||t.error){console.warn('Retention: approval or sync required',j.name);continue}
@@ -45,9 +54,9 @@ export async function dispatch(db:SupabaseClient,id:string,joinPhone?:string){
  if(insert.error){if(insert.error.code==='23505')continue;throw Error('check migration 073')}
  let state='check_inbox',wamid:string|null=null
  try{
- if(!(await pending()).some(v=>v.key===j.key))state='suppressed'
+ if(!(await pending()).some(v=>v.key===j.key&&v.name===j.name&&JSON.stringify(v.params)===JSON.stringify(j.params)))state='suppressed'
  else{
- const sent=await sendMessageToConversation(db,id,{conversationId:conv.id,messageType:'template',templateName:j.name,templateLanguage:'en',templateParams:j.params})
+ const sent=await sendMessageToConversation(db,id,{conversationId:conv.conversationId,messageType:'template',templateName:j.name,templateLanguage:'en',templateParams:j.params})
  wamid=sent.whatsappMessageId
  if(wamid)state='accepted'
  }
